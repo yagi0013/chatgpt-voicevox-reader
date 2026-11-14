@@ -10,8 +10,8 @@
   <header class="page-header"><div><p class="eyebrow">VOICEVOX</p><h1>ChatGPT 読み上げ</h1></div><button id="audio-settings" class="quiet" type="button">設定</button></header>
   <main>
     <section class="card playback" aria-label="読み上げの操作">
-      <label class="auto-control"><span>自動読み上げ</span><input id="auto-toggle" type="checkbox" role="switch" disabled></label>
-      <label class="auto-control"><span>キャラクターパネルを表示</span><input id="panel-toggle" type="checkbox" role="switch" disabled></label>
+      <label class="switch-control"><span>自動読み上げ</span><input id="auto-toggle" type="checkbox" role="switch" disabled></label>
+      <label class="switch-control"><span>キャラクターパネルを表示</span><input id="panel-toggle" type="checkbox" role="switch" disabled></label>
       <p id="panel-status" class="muted" role="status" aria-live="polite"></p>
       <p id="auto-status" class="muted" role="status" aria-live="polite">状態を確認中…</p>
       <p id="play-status" role="status" aria-live="polite"></p>
@@ -53,7 +53,7 @@
     <details class="card">
       <summary>詳細・トラブルシューティング</summary>
       <div class="detail-body">
-        <label class="pause-control"><input id="pause-updates" type="checkbox"> 表示の自動更新を一時停止</label>
+        <label class="switch-control"><span>表示の自動更新を一時停止</span><input id="pause-updates" type="checkbox" role="switch"></label>
         <p class="note">選択・コピー中の表示を固定します。読み上げは継続します。</p>
         <details><summary>取得の診断情報</summary><textarea id="diagnostics" readonly aria-label="診断情報"></textarea></details>
         <div class="actions"><button id="copy-diagnostics" type="button" disabled>診断情報をコピー</button></div>

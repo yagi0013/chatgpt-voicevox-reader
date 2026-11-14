@@ -321,6 +321,10 @@ settings_test = r'''
   try {
     await delay();
     if (document.querySelector('#casting-controls').hidden) throw new Error('settings did not load');
+    for (const id of ['cast-read-assigned', 'cast-unknown', 'cast-narration', 'emotion-enabled']) {
+      if (document.querySelector('#' + id).getAttribute('role') !== 'switch') throw new Error(id + ' must use common switch UI');
+    }
+    if (document.querySelector('#casting-candidates input')?.getAttribute('role') === 'switch') throw new Error('candidate multi-select must remain checkboxes');
     const tabs = [...document.querySelectorAll('[role=tab]')];
     if (tabs.length !== 5 || document.querySelectorAll('[role=tabpanel]:not([hidden])').length !== 1) throw new Error('settings must show exactly one of five tabs');
     document.querySelector('#casting-search').value = '旅人';

@@ -17,14 +17,14 @@
 <section id="panel-reading" class="card settings-panel" role="tabpanel" aria-labelledby="tab-reading" tabindex="0" hidden>
 <h2>読み上げと抽選</h2>
 <p class="note">すべての会話に共通の設定です。</p>
-<label><input id="cast-read-assigned" type="checkbox" role="switch"> 配役した登場人物のセリフを読み上げる</label>
-<label><input id="cast-unknown" type="checkbox"> 未知の登場人物に声を自動で割り当てる</label>
-<label><input id="cast-narration" type="checkbox"> 名前のない地の文も読み上げる</label>
+<label class="switch-control"><span>配役した登場人物のセリフを読み上げる</span><input id="cast-read-assigned" type="checkbox" role="switch"></label>
+<label class="switch-control"><span>未知の登場人物に声を自動で割り当てる</span><input id="cast-unknown" type="checkbox" role="switch"></label>
+<label class="switch-control"><span>名前のない地の文も読み上げる</span><input id="cast-narration" type="checkbox" role="switch"></label>
 <p class="note">地の文を読む場合は、応答の生成完了後にまとめて読み上げます。通常の説明文も対象になります。コード・引用・表は自動読み上げから除外します。</p>
 <details><summary>抽選候補を選ぶ</summary><p class="note">未選択なら全員が候補です。メンバーを均等に抽選し、標準スタイルを使います。</p><div id="casting-candidates"></div></details>
 <button id="save-casting-settings" class="primary" type="button">読み上げ設定を保存</button>
 <h3>感情演出</h3>
-<label><input id="emotion-enabled" type="checkbox" checked> 記号に合わせた控えめな感情演出</label>
+<label class="switch-control"><span>記号に合わせた控えめな感情演出</span><input id="emotion-enabled" type="checkbox" role="switch" checked></label>
 <p class="note">！！・……・？に合わせて話速や抑揚を調整します。[スタイル名] があるセリフはそちらを優先します。</p>
 <button id="save-emotion" type="button">感情演出を保存</button>
 <h3>読み上げ専用の発音辞書</h3>
