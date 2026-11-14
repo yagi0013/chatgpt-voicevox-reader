@@ -1,11 +1,12 @@
 // Conversation-local casting. Only names and voice preferences are persisted.
 (function (root) {
-  const defaults = {unknown: true, narration: false, candidates: []};
+  const defaults = {unknown: true, readAssigned: true, narration: false, candidates: []};
   const normalize = value => value.normalize('NFKC').replace(/[ \t]/g, '').toLowerCase();
   class VoiceCasting {
     constructor(settings = {}, state = {}) { this.configure(settings, state); }
     configure(settings = {}, state = {}) {
       this.settings = {...defaults, ...settings};
+      this.settings.readAssigned = settings.readAssigned !== false;
       this.settings.candidates = Array.isArray(settings.candidates) ? settings.candidates.filter(value => typeof value === 'string') : [];
       this.entries = new Map();
       for (const entry of Array.isArray(state.entries) ? state.entries : []) {
@@ -14,8 +15,9 @@
           manual: Boolean(entry.manual), aliases: Array.isArray(entry.aliases) ? entry.aliases.filter(alias => typeof alias === 'string' && alias.trim()) : []});
       }
       this.used = new Set(Array.isArray(state.used) ? state.used.filter(value => typeof value === 'string') : []);
+      this.removed = new Set(Array.isArray(state.removed) ? state.removed.filter(value => typeof value === 'string') : []);
     }
-    snapshot() { return {entries: [...this.entries.values()], used: [...this.used]}; }
+    snapshot() { return {entries: [...this.entries.values()], used: [...this.used], removed: [...this.removed]}; }
     remember(text) {
       const headers = /^[ \t]*([^\n「」]+?)[ \t]*「/gmu;
       for (const match of text.matchAll(headers)) {
@@ -47,24 +49,36 @@
         const existing = this.find(alias);
         if (existing && existing.label !== label) throw new Error(`別名「${alias}」は別の登場人物に使われています。`);
       }
+      this.removed.delete(normalize(label));
       this.entries.set(label, {label, name: member.name, styleId, manual: true, aliases: clean});
     }
     reroll(label, unavailable = []) {
       const old = this.entries.get(label);
       const member = this.draw(old?.name, unavailable);
       if (!member) throw new Error('抽選候補のメンバーがありません。');
+      this.removed.delete(normalize(label));
       this.entries.set(label, {label, name: member.name, styleId: member.styleId, manual: false, aliases: old?.aliases || []});
+    }
+    removeAutomatic(label) {
+      const entry = this.entries.get(label);
+      if (!entry) return false;
+      if (entry.manual) throw new Error('手動で固定した配役は削除できません。');
+      this.removed.add(normalize(entry.label));
+      return this.entries.delete(entry.label);
     }
     reset() {
       for (const entry of [...this.entries.values()]) if (!entry.manual) this.reroll(entry.label);
+      for (const label of [...this.removed]) this.reroll(label);
     }
     resolve(header, narration = false) {
       const parsed = voiceRegistry.resolveHeader(header);
       if (!narration && parsed.speaker) { this.used.add(parsed.speaker.name); return parsed; }
-      if (!(narration ? this.settings.narration : this.settings.unknown)) return parsed;
       const label = narration ? '@narration' : parsed.label;
+      if (this.removed.has(normalize(label))) return parsed;
       let entry = this.find(label);
+      if (narration ? !this.settings.narration : !this.settings.readAssigned) return parsed;
       if (!entry) {
+        if (!narration && !this.settings.unknown) return parsed;
         if (!this.draw()) return {...parsed, speaker: null};
         this.reroll(label); entry = this.find(label);
       }

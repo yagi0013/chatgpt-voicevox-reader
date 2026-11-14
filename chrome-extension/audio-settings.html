@@ -17,6 +17,7 @@
 <section id="panel-reading" class="card settings-panel" role="tabpanel" aria-labelledby="tab-reading" tabindex="0" hidden>
 <h2>読み上げと抽選</h2>
 <p class="note">すべての会話に共通の設定です。</p>
+<label><input id="cast-read-assigned" type="checkbox" role="switch"> 配役した登場人物のセリフを読み上げる</label>
 <label><input id="cast-unknown" type="checkbox"> 未知の登場人物に声を自動で割り当てる</label>
 <label><input id="cast-narration" type="checkbox"> 名前のない地の文も読み上げる</label>
 <p class="note">地の文を読む場合は、応答の生成完了後にまとめて読み上げます。通常の説明文も対象になります。コード・引用・表は自動読み上げから除外します。</p>
@@ -41,7 +42,7 @@
 <p id="casting-count" class="note" aria-live="polite"></p>
 <div id="casting-entries"></div>
 <div class="actions"><button id="reroll-casting" type="button">自動配役をすべて再抽選</button></div>
-<p class="note">手動で選んだ配役は全体再抽選でも維持します。個別の「再抽選」を押すと自動配役に戻ります。変更は次に読み上げる応答から反映されます。</p>
+<p class="note">手動で選んだ配役は全体再抽選でも維持します。個別の「再抽選」を押すと自動配役に戻ります。自動配役は「削除」で一覧から取り除け、「自動配役をすべて再抽選」で復元できます。変更は次に読み上げる応答から反映されます。</p>
 <details><summary>配役の保存・別の会話への引き継ぎ</summary>
 <p class="note">「配役を書き出す」で下欄にJSONを表示します。コピーして保存し、別の会話の設定で貼り付けて読み込めます。読み込むと現在の配役を置き換えます。</p>
 <textarea id="casting-json" aria-label="配役のJSON" placeholder="配役JSON"></textarea>

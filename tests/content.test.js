@@ -55,7 +55,7 @@ async function testContent() {
   if ((await response()).auto.enabled) throw new Error('other tab preference synchronization');
   if (!commands.some(item => item.type === 'BG_CONFIG' && !item.enabled)) throw new Error('OFF must stop player');
   const castCommand = message => new Promise(resolve => pageListener({type: 'VOICEVOX_CASTING', ...message}, {}, resolve));
-  const configured = await castCommand({action: 'settings', settings: {unknown: true, narration: false, candidates: ['四国めたん', 'ずんだもん']}});
+  const configured = await castCommand({action: 'settings', settings: {unknown: true, readAssigned: true, narration: false, candidates: ['四国めたん', 'ずんだもん']}});
   if (!configured.ok) throw new Error('casting settings command');
   main.text += '\n旅の少女「はじめまして」';
   const snapshot = await response();
@@ -63,6 +63,9 @@ async function testContent() {
   if (!girl || girl.styleId === null) throw new Error('unknown character in preview');
   const state = await castCommand({action: 'get'});
   if (!state.state.entries.some(entry => entry.label === '旅の少女')) throw new Error('casting menu sees assigned voice');
+  const removed = await castCommand({action: 'remove', label: '旅の少女'});
+  if (!removed.ok || removed.state.entries.some(entry => entry.label === '旅の少女')) throw new Error('automatic casting removal');
+  await castCommand({action: 'reroll', label: '旅の少女'});
   const assigned = await castCommand({action: 'assign', label: '旅の少女', name: '四国めたん', styleId: 2, aliases: ['少女']});
   if (!assigned.ok || !contentData['casting:conversation:other'].entries.find(entry => entry.label === '旅の少女').manual) throw new Error('manual casting persisted by conversation');
   const reset = await castCommand({action: 'reset'});

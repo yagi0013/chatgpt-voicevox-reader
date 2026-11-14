@@ -449,6 +449,7 @@
         const {action, label} = message;
         if (action === 'assign') casting.assign(label, message.name, message.styleId, message.aliases || []);
         else if (action === 'reroll') casting.reroll(label);
+        else if (action === 'remove') casting.removeAutomatic(label);
         else if (action === 'reset') casting.reset();
         else if (action === 'import') {
           const imported = new VoiceCasting(casting.settings, message.state);

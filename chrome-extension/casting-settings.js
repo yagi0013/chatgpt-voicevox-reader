@@ -41,6 +41,7 @@ function renderCast() {
   pendingCastRender = false;
   castControls.hidden = false;
   document.querySelector('#casting-conversation').textContent = `対象の会話：${castData.url}`;
+  document.querySelector('#cast-read-assigned').checked = castData.settings.readAssigned !== false;
   document.querySelector('#cast-unknown').checked = castData.settings.unknown;
   document.querySelector('#cast-narration').checked = castData.settings.narration;
   const candidates = document.querySelector('#casting-candidates');
@@ -79,6 +80,9 @@ function renderCast() {
     save.addEventListener('click', () => castAction({action: 'assign', label: entry.label, name: member.value, styleId: Number(style.value), aliases: aliases.value.split(/[,、]/).map(value => value.trim()).filter(Boolean)}));
     const reroll = document.createElement('button'); reroll.type = 'button'; reroll.textContent = '再抽選';
     reroll.addEventListener('click', () => castAction({action: 'reroll', label: entry.label}));
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'stop'; remove.textContent = '削除';
+    remove.setAttribute('aria-label', `${entry.label === '@narration' ? 'ナレーション' : entry.label}の自動配役を削除`);
+    remove.addEventListener('click', () => castAction({action: 'remove', label: entry.label}, '自動配役を削除しました。'));
     const voiceFields = document.createElement('div'); voiceFields.className = 'cast-voice-fields';
     for (const [caption, select] of [['メンバー', member], ['スタイル', style]]) {
       const label = document.createElement('label'); label.append(document.createTextNode(caption), select); voiceFields.append(label);
@@ -87,6 +91,7 @@ function renderCast() {
     preview.setAttribute('aria-pressed', 'false');
     preview.addEventListener('click', () => previewVoice(member.value, Number(style.value), preview));
     const actions = document.createElement('div'); actions.className = 'actions'; actions.append(preview, save, reroll);
+    if (!entry.manual && entry.styleId !== undefined) actions.append(remove);
     row.append(heading, voiceFields, actions);
     if (entry.label !== '@narration') {
       const details = document.createElement('details'); const summary = document.createElement('summary');
@@ -105,6 +110,7 @@ async function castAction(message, success = '保存しました。') {
   finally { castBusy = false; for (const button of castControls.querySelectorAll('button')) button.disabled = false; }
 }
 document.querySelector('#save-casting-settings').addEventListener('click', () => castAction({action: 'settings', settings: {
+  readAssigned: document.querySelector('#cast-read-assigned').checked,
   unknown: document.querySelector('#cast-unknown').checked,
   narration: document.querySelector('#cast-narration').checked,
   candidates: [...document.querySelectorAll('#casting-candidates input:checked')].map(box => box.value)

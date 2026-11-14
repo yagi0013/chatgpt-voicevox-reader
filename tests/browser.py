@@ -305,10 +305,11 @@ check_page('<!doctype html><meta charset="utf-8"><main><div id="conversation"><d
 
 settings_mock = r'''
 let lastCommand;
-let castFixture = {ok: true, url: 'https://chatgpt.com/c/test', settings: {unknown: true, narration: false, candidates: []}, state: {entries: [{label: '旅人', name: 'ずんだもん', styleId: 3, manual: false, aliases: []}], used: []}, catalog: [{name: 'ずんだもん', styleId: 3, styles: [{name: 'ノーマル', id: 3}]}, {name: '四国めたん', styleId: 2, styles: [{name: 'ノーマル', id: 2}, {name: 'ツンツン', id: 6}]}]};
+let castFixture = {ok: true, url: 'https://chatgpt.com/c/test', settings: {unknown: true, readAssigned: true, narration: false, candidates: []}, state: {entries: [{label: '旅人', name: 'ずんだもん', styleId: 3, manual: false, aliases: []}], used: []}, catalog: [{name: 'ずんだもん', styleId: 3, styles: [{name: 'ノーマル', id: 3}]}, {name: '四国めたん', styleId: 2, styles: [{name: 'ノーマル', id: 2}, {name: 'ツンツン', id: 6}]}]};
 window.chrome = {tabs: {async query() { return [{id: 1}]; }, async sendMessage(id, message) {
   lastCommand = message;
   if (message.action === 'settings') castFixture.settings = message.settings;
+  if (message.action === 'remove') castFixture.state.entries = castFixture.state.entries.filter(entry => entry.label !== message.label);
   if (message.action === 'assign') castFixture.state.entries = [{label: message.label, name: message.name, styleId: message.styleId, manual: true, aliases: message.aliases}];
   if (message.action === 'import') castFixture.state = message.state;
   return structuredClone(castFixture);
@@ -326,6 +327,7 @@ settings_test = r'''
     document.querySelector('#casting-search').dispatchEvent(new Event('input'));
     if (document.querySelectorAll('#casting-entries .member:not([hidden])').length !== 1) throw new Error('casting search');
     const row = [...document.querySelectorAll('#casting-entries .member')].find(row => row.querySelector('h3').textContent.includes('旅人'));
+    if (![...row.querySelectorAll('button')].some(button => button.textContent === '削除')) throw new Error('automatic casting delete button');
     row.querySelector('select').value = '四国めたん'; row.querySelector('select').dispatchEvent(new Event('change'));
     row.querySelectorAll('select')[1].value = '6'; row.querySelector('input').value = '旅人さん';
     document.querySelector('#tab-output').click();
@@ -335,9 +337,10 @@ settings_test = r'''
     row.querySelector('button.primary').click(); await delay();
     if (lastCommand.action !== 'assign' || lastCommand.styleId !== 6 || lastCommand.aliases[0] !== '旅人さん') throw new Error('manual dropdown assignment');
     document.querySelector('#tab-reading').click();
+    document.querySelector('#cast-read-assigned').checked = false;
     document.querySelector('#cast-narration').checked = true;
     document.querySelector('#save-casting-settings').click(); await delay();
-    if (!lastCommand.settings.narration) throw new Error('narration toggle');
+    if (!lastCommand.settings.narration || lastCommand.settings.readAssigned) throw new Error('reading toggles');
     document.querySelector('#tab-casting').click();
     document.querySelector('#export-casting').click(); await delay();
     const value = JSON.parse(document.querySelector('#casting-json').value);
