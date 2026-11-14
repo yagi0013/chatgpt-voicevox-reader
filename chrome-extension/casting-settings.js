@@ -56,7 +56,8 @@ function renderCast() {
   const container = document.querySelector('#casting-entries');
   container.replaceChildren();
   const entries = [...castData.state.entries];
-  if (!entries.some(entry => entry.label === '@narration')) entries.unshift({label: '@narration', name: castData.catalog[0]?.name, aliases: [], manual: false});
+  const removed = new Set(castData.state.removed || []);
+  if (!entries.some(entry => entry.label === '@narration') && !removed.has('@narration')) entries.unshift({label: '@narration', name: castData.catalog[0]?.name, aliases: [], manual: false});
   for (const entry of entries) {
     const row = document.createElement('div'); row.className = 'member';
     row.dataset.search = `${entry.label === '@narration' ? 'ナレーション' : entry.label} ${entry.name} ${(entry.aliases || []).join(' ')}`.toLocaleLowerCase('ja');

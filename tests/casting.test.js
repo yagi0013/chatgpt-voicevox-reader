@@ -17,11 +17,11 @@ check(restored.find('旅人').styleId === 2 && restored.find('旅人').manual, '
 restored.reroll('旅人');
 check(!restored.find('旅人').manual && restored.find('旅人').name !== '四国めたん', 'individual reroll replaces manual assignment');
 check(restored.removeAutomatic('旅人') && !restored.find('旅人'), 'automatic assignment can be removed');
-check(restored.parse('旅人「削除後」').length === 0 && !restored.find('旅人'), 'removed automatic assignment stays removed while history is rescanned');
+check(restored.parse('旅人「削除後」\n旅人さん「別名でも削除後」').length === 0 && !restored.find('旅人') && !restored.find('旅人さん'), 'removed automatic assignment and aliases stay removed while history is rescanned');
 const removedSnapshot = new VoiceCasting(restored.settings, restored.snapshot());
-check(removedSnapshot.parse('旅人「再読み込み後」').length === 0, 'removed automatic assignment survives serialization');
+check(removedSnapshot.parse('旅人「再読み込み後」\n旅人さん「別名で再読み込み後」').length === 0, 'removed automatic assignment and aliases survive serialization');
 removedSnapshot.reset();
-check(removedSnapshot.find('旅人') && removedSnapshot.parse('旅人「全体再抽選後」').length === 1, 'reset restores removed automatic assignments');
+check(removedSnapshot.find('旅人') && removedSnapshot.find('旅人さん') === removedSnapshot.find('旅人') && removedSnapshot.parse('旅人「全体再抽選後」').length === 1, 'reset restores removed automatic assignments with aliases');
 restored.assign('旅人', '四国めたん', 2, ['旅人さん']);
 let manualRemovalRejected = false;
 try { restored.removeAutomatic('旅人'); } catch { manualRemovalRejected = true; }

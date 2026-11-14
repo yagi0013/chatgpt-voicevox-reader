@@ -305,7 +305,7 @@ check_page('<!doctype html><meta charset="utf-8"><main><div id="conversation"><d
 
 settings_mock = r'''
 let lastCommand;
-let castFixture = {ok: true, url: 'https://chatgpt.com/c/test', settings: {unknown: true, readAssigned: true, narration: false, candidates: []}, state: {entries: [{label: '旅人', name: 'ずんだもん', styleId: 3, manual: false, aliases: []}], used: []}, catalog: [{name: 'ずんだもん', styleId: 3, styles: [{name: 'ノーマル', id: 3}]}, {name: '四国めたん', styleId: 2, styles: [{name: 'ノーマル', id: 2}, {name: 'ツンツン', id: 6}]}]};
+let castFixture = {ok: true, url: 'https://chatgpt.com/c/test', settings: {unknown: true, readAssigned: true, narration: false, candidates: []}, state: {entries: [{label: '旅人', name: 'ずんだもん', styleId: 3, manual: false, aliases: []}], used: [], removed: ['@narration'], removedGroups: [{label: '@narration', aliases: []}]}, catalog: [{name: 'ずんだもん', styleId: 3, styles: [{name: 'ノーマル', id: 3}]}, {name: '四国めたん', styleId: 2, styles: [{name: 'ノーマル', id: 2}, {name: 'ツンツン', id: 6}]}]};
 window.chrome = {tabs: {async query() { return [{id: 1}]; }, async sendMessage(id, message) {
   lastCommand = message;
   if (message.action === 'settings') castFixture.settings = message.settings;
@@ -321,6 +321,7 @@ settings_test = r'''
   try {
     await delay();
     if (document.querySelector('#casting-controls').hidden) throw new Error('settings did not load');
+    if ([...document.querySelectorAll('#casting-entries h3')].some(heading => heading.textContent.includes('ナレーション'))) throw new Error('removed narration must not return as unassigned');
     for (const id of ['cast-read-assigned', 'cast-unknown', 'cast-narration', 'emotion-enabled']) {
       if (document.querySelector('#' + id).getAttribute('role') !== 'switch') throw new Error(id + ' must use common switch UI');
     }
