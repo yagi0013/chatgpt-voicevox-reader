@@ -1,7 +1,7 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.8.5';
+  const READER_BUILD = '0.8.6';
   // Muse (muse.ai) support: normal prose is read by the single narration
   // speaker (Pekora); skit-format dialogue lines use the usual casting.
   const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);
@@ -119,6 +119,19 @@
         while ((match = start.exec(text))) {
           const header = voiceRegistry.resolveHeader(match[1]);
           if (header.speaker || casting.find(header.label)) return true;
+          // First-line rule: if this dialogue is the message's first
+          // non-empty line and the line ends at the closing bracket, the
+          // message is a skit from the start — even if this speaker is
+          // unknown. Without this, a streaming first line (e.g. an
+          // uncast guest) is read by the narration route (Pekora).
+          if (!text.slice(0, match.index).trim()) {
+            const close = text.indexOf('」', start.lastIndex);
+            if (close >= 0) {
+              const lineEnd = text.indexOf('\n', close);
+              const after = text.slice(close + 1, lineEnd < 0 ? text.length : lineEnd);
+              if (!after.trim()) return true;
+            }
+          }
         }
         return false;
       })();
