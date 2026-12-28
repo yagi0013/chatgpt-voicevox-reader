@@ -1,7 +1,7 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.8.0';
+  const READER_BUILD = '0.8.1';
   // Muse (muse.ai) support: normal prose is read by the single narration
   // speaker (Pekora); skit-format dialogue lines use the usual casting.
   const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);
@@ -105,9 +105,28 @@
   function castItems(text, narration = true) {
     if (!castingKey || conversationKey() !== castingKey) return speechOnly(text);
     if (IS_MUSE) {
-      // Normal prose -> single narration speaker (Pekora). Prefer the
-      // member named まお (the AivisSpeech Pekora voice) for narration
-      // when no narration casting has been assigned yet.
+      // Muse mode decision, per message:
+      // - Skit format (a dialogue header that resolves to a registered
+      //   speaker or an existing casting entry): read dialogue lines only,
+      //   with the usual casting. Prose/narration around them is NOT read.
+      //   The global narration setting stays untouched (OFF is fine).
+      // - Otherwise (normal chat): read the prose with the single
+      //   narration speaker (Pekora). This is a Muse-only fallback and
+      //   does not enable narration anywhere else.
+      const hasSkitDialogue = (() => {
+        const start = /^[ \t]*([^\n「」]+?)[ \t]*「/gmu;
+        let match;
+        while ((match = start.exec(text))) {
+          const header = voiceRegistry.resolveHeader(match[1]);
+          if (header.speaker || casting.find(header.label)) return true;
+        }
+        return false;
+      })();
+      if (hasSkitDialogue) {
+        const items = casting.parse(text, {narration: false});
+        persistCasting().catch(() => {});
+        return items.map(item => ({...item, castingContext: castingKey}));
+      }
       if (!casting.find('@narration')) {
         const pekora = voiceRegistry.resolve('まお') || voiceRegistry.catalog[0];
         if (pekora) {
