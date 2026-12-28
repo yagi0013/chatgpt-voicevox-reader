@@ -140,6 +140,18 @@ async function route(message, sender) {
     return {ok: true, engine, catalog: voiceRegistry.catalog};
   }
   if (message.type === 'BG_CHARACTER_IMAGE') {
+    // Pekora dedicated route (AivisSpeech Mao, styleId 888753764): the
+    // configured engine has no portrait for her, so serve the bundled
+    // Pekora standing image instead.
+    if (message.styleId === 888753764) {
+      const res = await fetch(chrome.runtime.getURL('pekora-panel.webp'));
+      if (!res.ok) return {ok: true, image: ''};
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let binary = '';
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      return {ok: true, image: `data:image/webp;base64,${btoa(binary)}`};
+    }
     const endpoint = await engineUrl();
     const rosterResponse = await fetch(`${endpoint}/speakers`, {signal: AbortSignal.timeout(15000)});
     if (!rosterResponse.ok) throw new Error('キャラクター一覧を取得できませんでした');

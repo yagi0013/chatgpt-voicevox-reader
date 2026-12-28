@@ -138,7 +138,7 @@
         .replace(/[A-Za-z0-9_\-]{40,}/g, '');
       const base = {
         label: 'ナレーション', castingLabel: '@narration', automatic: false,
-        name: 'まお', styleName: 'からかい', styleId: 888753764,
+        name: '兎田ぺこら', styleName: 'からかい', styleId: 888753764,
         narration: true, pekoraEndpoint: 'http://127.0.0.1:10101',
         text: clean, castingContext: castingKey
       };
