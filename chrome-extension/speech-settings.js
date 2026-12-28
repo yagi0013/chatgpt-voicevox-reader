@@ -93,7 +93,7 @@ document.querySelector('#save-dictionary').addEventListener('click', async () =>
     // The casting initializer resolves the target tab; querying here also supports options pages.
     let tabId = castTabId;
     if (!tabId) {
-      const tabs = await chrome.tabs.query({url: 'https://chatgpt.com/*', currentWindow: true});
+      const tabs = await chrome.tabs.query({url: ['https://chatgpt.com/*', 'https://muse.ai/*', 'https://*.muse.ai/*'], currentWindow: true});
       if (tabs.length === 1) tabId = tabs[0].id;
     }
     if (!tabId) throw new Error('会話のポップアップから設定を開くと、会話限定の辞書を編集できます。');

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ChatGPT VOICEVOX 応答取得",
-  "version": "0.7.6",
-  "description": "ChatGPTのセリフをVOICEVOXで読み上げます。話者別の画像表示、再生操作、配役・辞書・音声出力先の設定に対応。",
+  "name": "ChatGPT/Muse VOICEVOX 応答取得",
+  "version": "0.8.0",
+  "description": "ChatGPTとMuseのセリフをVOICEVOXで読み上げます。話者別の画像表示、再生操作、配役・辞書・音声出力先の設定に対応。Museでは通常文をナレーション話者1人で読み、寸劇形式のときは配役読みします。",
   "permissions": [
     "activeTab",
     "scripting",
@@ -16,7 +16,9 @@
   "content_scripts": [
     {
       "matches": [
-        "https://chatgpt.com/*"
+        "https://chatgpt.com/*",
+        "https://muse.ai/*",
+        "https://*.muse.ai/*"
       ],
       "js": [
         "speakers.js",
@@ -30,7 +32,8 @@
     }
   ],
   "host_permissions": [
-    "http://127.0.0.1:50021/*"
+    "http://127.0.0.1:50021/*",
+    "http://127.0.0.1:10101/*"
   ],
   "optional_host_permissions": [
     "http://*/*",

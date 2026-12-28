@@ -1,4 +1,4 @@
-const POPUP_BUILD = '0.7.6';
+const POPUP_BUILD = '0.8.0';
 let staleRuntime = false;
 document.querySelector('#audio-settings').addEventListener('click', () => chrome.tabs.create({url: chrome.runtime.getURL('audio-settings.html') + (currentTabId ? `?tabId=${currentTabId}` : '')}));
 const status = document.querySelector('#status');
@@ -166,8 +166,10 @@ async function refresh({force = false} = {}) {
   busy = true;
   try {
     const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
-    if (!tab?.id || !tab.url || new URL(tab.url).origin !== 'https://chatgpt.com') {
-      throw new Error('ChatGPTの会話ページを開いてください。');
+    const tabOrigin = tab?.url ? new URL(tab.url).origin : '';
+    const supportedPage = tabOrigin === 'https://chatgpt.com' || tabOrigin === 'https://muse.ai' || /^https:\/\/[a-z0-9-]+\.muse\.ai$/.test(tabOrigin);
+    if (!tab?.id || !supportedPage) {
+      throw new Error('ChatGPTまたはMuseの会話ページを開いてください。');
     }
     if (!force && displayPaused()) return;
     currentTabId = tab.id;

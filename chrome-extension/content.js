@@ -1,7 +1,11 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.7.6';
+  const READER_BUILD = '0.8.0';
+  // Muse (muse.ai) support: normal prose is read by the single narration
+  // speaker (Pekora); skit-format dialogue lines use the usual casting.
+  const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);
+  const USER_SELECTOR = '[data-message-author-role="user"], [data-turn="user"], [data-user-message-bubble], [class~="group/user-message"], [data-message-role="user"]';
   let contextStopped = false;
   let extensionVersion = '';
   let observer = null;
@@ -30,7 +34,16 @@
   const ownCastingWrites = new Set();
   function conversationKey() {
     const match = /\/c\/([^/?#]+)/.exec(location.href);
-    return match ? `casting:conversation:${match[1]}` : draftKey;
+    if (match) return `casting:conversation:${match[1]}`;
+    if (IS_MUSE && location.pathname.length > 1) return `casting:conversation:muse:${location.pathname}`;
+    return draftKey;
+  }
+  function hasConversationId(url) {
+    try {
+      const parsed = new URL(url);
+      if (/\/c\/[^/?#]+/.test(parsed.pathname)) return true;
+      return IS_MUSE && parsed.pathname.length > 1;
+    } catch { return false; }
   }
   function loadCasting() {
     if (!extensionAvailable()) return Promise.resolve();
@@ -38,7 +51,7 @@
     return loadingCasting;
   }
   async function loadCastingState() {
-    if (castingKey.startsWith('casting:conversation:') && !/\/c\/[^/?#]+/.test(location.href)) draftKey = `casting:draft:${crypto.randomUUID()}`;
+    if (castingKey.startsWith('casting:conversation:') && !hasConversationId(location.href)) draftKey = `casting:draft:${crypto.randomUUID()}`;
     const key = conversationKey();
     if (key === castingKey) return;
     await savingCasting;
@@ -70,8 +83,49 @@
     });
     return savingCasting;
   }
+  // Muse: split narration prose into completed sentences so the
+  // count-based tracker can follow streaming text incrementally.
+  // The trailing unterminated fragment is held back until it completes.
+  function splitNarrationSentences(item) {
+    const paragraphs = item.text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+    const out = [];
+    paragraphs.forEach((paragraph, pi) => {
+      const sentences = paragraph.match(/[^。！？]+[。！？]?/g) || [];
+      sentences.forEach((sentence, si) => {
+        const trimmed = sentence.trim();
+        if (!trimmed) return;
+        const terminated = /[。！？]$/.test(trimmed);
+        const paragraphClosed = pi < paragraphs.length - 1 || si < sentences.length - 1;
+        if (!terminated && !paragraphClosed) return;
+        out.push({...item, text: trimmed});
+      });
+    });
+    return out;
+  }
   function castItems(text, narration = true) {
     if (!castingKey || conversationKey() !== castingKey) return speechOnly(text);
+    if (IS_MUSE) {
+      // Normal prose -> single narration speaker (Pekora). Prefer the
+      // member named まお (the AivisSpeech Pekora voice) for narration
+      // when no narration casting has been assigned yet.
+      if (!casting.find('@narration')) {
+        const pekora = voiceRegistry.resolve('まお') || voiceRegistry.catalog[0];
+        if (pekora) {
+          try { casting.assign('@narration', pekora.name, pekora.styleId); } catch { /* keep auto draw */ }
+        }
+      }
+      const previousNarration = casting.settings.narration;
+      casting.settings.narration = true;
+      let items;
+      try {
+        items = casting.parse(text, {narration: true});
+      } finally {
+        casting.settings.narration = previousNarration;
+      }
+      persistCasting().catch(() => {});
+      return items.flatMap(item => item.narration ? splitNarrationSentences(item) : [item])
+        .map(item => ({...item, castingContext: castingKey}));
+    }
     const items = casting.parse(text, {narration: narration && casting.settings.narration});
     persistCasting().catch(() => {});
     return items.map(item => ({...item, castingContext: castingKey}));
@@ -79,6 +133,7 @@
 
   function findMessages() {
     const strategies = [
+      ...(IS_MUSE ? [['muse-role', '[data-message-role="assistant"]']] : []),
       ['selection-message-id', 'main [data-chatgpt-selection-message-id]'],
       ['dil-message-id', 'main [data-dil-message-id]'],
       ['author-role', '[data-message-author-role="assistant"]'],
@@ -89,7 +144,7 @@
     for (const [method, selector] of strategies) {
       const nodes = [...document.querySelectorAll(selector)].filter(node => {
         // Never interpret an explicitly marked user turn as an answer.
-        return !node.closest('[data-message-author-role="user"], [data-turn="user"], [data-user-message-bubble], [class~="group/user-message"]');
+        return !node.closest(USER_SELECTOR);
       });
       if (nodes.length) return {nodes, method};
     }
@@ -157,14 +212,23 @@
   function extractItems(node) {
     if (!node) return [];
     const clone = node.cloneNode(true);
-    clone.querySelectorAll('[data-message-author-role="user"], [data-turn="user"], [data-user-message-bubble], [class~="group/user-message"], script, style, template, pre, code, blockquote, table, nav, aside, button, textarea, input, [contenteditable="true"], [role="textbox"], [hidden], [aria-hidden="true"]').forEach(node => node.remove());
+    clone.querySelectorAll('[data-message-author-role="user"], [data-turn="user"], [data-user-message-bubble], [class~="group/user-message"], [data-message-role="user"], script, style, template, pre, code, blockquote, table, nav, aside, button, textarea, input, [contenteditable="true"], [role="textbox"], [hidden], [aria-hidden="true"]').forEach(node => node.remove());
     clone.querySelectorAll('p, div, section, article, li, h1, h2, h3, h4, br').forEach(node => {
       node.before(document.createTextNode('\n'));
       node.after(document.createTextNode('\n'));
     });
     return castItems(clone.textContent || '', node !== document.querySelector('main'));
   }
-  function autoItems() { return extractItems(document.querySelector('main')); }
+  function autoItems() {
+    if (IS_MUSE) {
+      // Never feed the whole page (UI text) into the tracker; the
+      // per-message path handles Muse responses.
+      const found = findMessages();
+      if (found.mixed || !found.nodes.length) return [];
+      return extractItems(found.nodes.at(-1));
+    }
+    return extractItems(document.querySelector('main'));
+  }
   function messageSource() {
     for (const attribute of ['data-chatgpt-selection-message-id', 'data-dil-message-id']) {
       const nodes = [...document.querySelectorAll(`main [${attribute}]`)].filter(node =>
@@ -191,7 +255,7 @@
         return {id, node, items: extractItems(node.querySelector('[data-markdown-text-style], .markdown, .prose') || node)};
       });
       const latest = messages.at(-1);
-      const user = [...document.querySelectorAll('main [data-message-author-role="user"], main [data-turn="user"], main [data-user-message-bubble]')].at(-1);
+      const user = [...document.querySelectorAll('main [data-message-author-role="user"], main [data-turn="user"], main [data-user-message-bubble], [data-message-role="user"]')].at(-1);
       return {messages, latest, afterUser: !user || Boolean(user.compareDocumentPosition(latest.node) & 4), method: found.method};
     }
     return null;
@@ -202,7 +266,7 @@
     if (source) messageTracker.seed(source.messages);
   }
   async function configure(enabled, persist = false) {
-    if (!extensionAvailable()) throw new Error('ChatGPTを再読み込みしてください。');
+    if (!extensionAvailable()) throw new Error('ページを再読み込みしてください。');
     await loadCasting();
     autoEnabled = Boolean(enabled);
     autoToken = crypto.randomUUID();
@@ -309,7 +373,7 @@
     await loadCasting();
     if (location.href !== autoUrl) {
       // A new conversation is a new baseline; never carry old speech over.
-      const isFirstConversation = !/^\/c\//.test(new URL(autoUrl).pathname) && /^\/c\//.test(location.pathname);
+      const isFirstConversation = !hasConversationId(autoUrl) && hasConversationId(location.href);
       if (isFirstConversation && tracker.armed && Date.now() - submittingAt < 15000) {
         // Sending on a new-chat page creates /c/<id>; it is still the same response.
         autoUrl = location.href;

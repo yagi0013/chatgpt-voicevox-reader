@@ -1,5 +1,5 @@
 importScripts('speakers.js', 'speech-tools.js');
-const WORKER_BUILD = '0.7.6';
+const WORKER_BUILD = '0.8.0';
 let creating;
 const operations = new Map();
 let engineState = {online: null, version: '', checkedAt: 0};
@@ -83,7 +83,7 @@ async function route(message, sender) {
     const {audioOutputId = ''} = await chrome.storage.local.get('audioOutputId');
     return chrome.runtime.sendMessage({target: 'player', type: 'OUTPUT_CHANGED', audioOutputId});
   }
-  const fromPage = sender.tab && /^https:\/\/chatgpt\.com\//.test(sender.tab.url || '');
+  const fromPage = sender.tab && /^https:\/\/(chatgpt\.com|([a-z0-9-]+\.)?muse\.ai)\//.test(sender.tab.url || '');
   const fromPopup = sender.url === chrome.runtime.getURL('popup.html');
   if (!fromPage && !fromPopup) throw new Error('送信元が対応していません。');
   const tabId = fromPage ? sender.tab.id : message.tabId;

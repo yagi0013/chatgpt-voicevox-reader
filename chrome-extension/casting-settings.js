@@ -132,7 +132,7 @@ document.querySelector('#import-casting').addEventListener('click', () => {
 (async () => {
   try {
     if (!castTabId) {
-      const tabs = await chrome.tabs.query({url: 'https://chatgpt.com/*', currentWindow: true});
+      const tabs = await chrome.tabs.query({url: ['https://chatgpt.com/*', 'https://muse.ai/*', 'https://*.muse.ai/*'], currentWindow: true});
       if (tabs.length === 1) castTabId = tabs[0].id;
     }
     await castRequest(); renderCast();
