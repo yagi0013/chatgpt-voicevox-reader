@@ -1,5 +1,5 @@
 importScripts('speakers.js', 'speech-tools.js');
-const WORKER_BUILD = '0.8.4';
+const WORKER_BUILD = '0.8.5';
 let creating;
 const operations = new Map();
 let engineState = {online: null, version: '', checkedAt: 0};
@@ -130,6 +130,25 @@ async function route(message, sender) {
     const local = dictionaryKey ? (await chrome.storage.local.get(dictionaryKey))[dictionaryKey] || '' : '';
     const {emotionEnabled = true} = await chrome.storage.local.get('emotionEnabled');
     const speechItems = items.map(item => ({...item, speechText: speechTools.spokenText(item.text, common, local), expressive: emotionEnabled}));
+    // Operation log: keep the last two posts (queue groups from one tab
+    // separated by a gap of more than 15 seconds count as a new post),
+    // so the routing of each line can be checked later in the popup
+    // diagnostics. Per-item text is truncated to 60 characters.
+    try {
+      const now = Date.now();
+      const entry = {at: now, items: speechItems.map(item => ({
+        label: item.label || '', name: item.name || '', styleId: item.styleId ?? null,
+        route: item.pekoraEndpoint ? 'pekora' : item.narration ? 'narration' : 'dialogue',
+        automatic: Boolean(item.automatic),
+        text: String(item.text || '').slice(0, 60)}))};
+      const stored = (await chrome.storage.local.get('speechLog')).speechLog;
+      const posts = Array.isArray(stored) ? stored : [];
+      const last = posts.at(-1);
+      if (!last || last.tabId !== tabId || now - last.lastAt > 15000) posts.push({tabId, startedAt: now, lastAt: now, events: [entry]});
+      else { last.events.push(entry); last.lastAt = now; }
+      while (posts.length > 2) posts.shift();
+      await chrome.storage.local.set({speechLog: posts});
+    } catch { /* Logging must never break playback. */ }
     await player(true);
     const result = await chrome.runtime.sendMessage({target: 'player', type: 'QUEUE', tabId, items: speechItems, batchId: message.batchId});
     return {...result, accepted: items.length};
@@ -171,7 +190,8 @@ async function route(message, sender) {
   if (message.type === 'BG_STATUS') {
     const status = await player() ? await chrome.runtime.sendMessage({target: 'player', type: 'STATUS', tabId}) : {status: '待機中', pending: 0};
     const engine = await engineHealth();
-    return {ok: true, ...status, engine, catalog: voiceRegistry.catalog, workerVersion: WORKER_BUILD};
+    const speechLog = (await chrome.storage.local.get('speechLog')).speechLog || [];
+    return {ok: true, ...status, engine, catalog: voiceRegistry.catalog, workerVersion: WORKER_BUILD, speechLog};
   }
   throw new Error('未対応の操作です。');
 }
