@@ -1,4 +1,4 @@
-const PLAYER_BUILD = '0.8.2';
+const PLAYER_BUILD = '0.8.3';
 const queue = [];
 const statuses = new Map();
 const batches = new Set();

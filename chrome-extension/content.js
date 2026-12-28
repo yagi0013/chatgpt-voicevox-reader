@@ -1,7 +1,7 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.8.2';
+  const READER_BUILD = '0.8.3';
   // Muse (muse.ai) support: normal prose is read by the single narration
   // speaker (Pekora); skit-format dialogue lines use the usual casting.
   const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);

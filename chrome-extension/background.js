@@ -1,5 +1,5 @@
 importScripts('speakers.js', 'speech-tools.js');
-const WORKER_BUILD = '0.8.2';
+const WORKER_BUILD = '0.8.3';
 let creating;
 const operations = new Map();
 let engineState = {online: null, version: '', checkedAt: 0};
@@ -111,6 +111,10 @@ async function route(message, sender) {
     const engine = await engineHealth();
     if (!engine.online) return {ok: true, skipped: true, engine};
     const items = (message.items || []).filter(item => {
+      // Pekora dedicated-route items are synthesized by AivisSpeech, whose
+      // speakers are not in the configured engine's catalog; accept them
+      // on their fixed styleId instead of the catalog check.
+      if (item?.pekoraEndpoint) return Number.isInteger(item.styleId) && typeof item.text === 'string' && Boolean(item.text.trim());
       const speaker = voiceRegistry.resolve(item?.name || '');
       return speaker?.styles.some(style => style.id === item.styleId) && typeof item.text === 'string' && item.text.trim();
     });
