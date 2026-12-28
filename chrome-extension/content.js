@@ -1,7 +1,7 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.8.1';
+  const READER_BUILD = '0.8.2';
   // Muse (muse.ai) support: normal prose is read by the single narration
   // speaker (Pekora); skit-format dialogue lines use the usual casting.
   const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);
@@ -127,23 +127,22 @@
         persistCasting().catch(() => {});
         return items.map(item => ({...item, castingContext: castingKey}));
       }
-      if (!casting.find('@narration')) {
-        const pekora = voiceRegistry.resolve('まお') || voiceRegistry.catalog[0];
-        if (pekora) {
-          try { casting.assign('@narration', pekora.name, pekora.styleId); } catch { /* keep auto draw */ }
-        }
-      }
-      const previousNarration = casting.settings.narration;
-      casting.settings.narration = true;
-      let items;
-      try {
-        items = casting.parse(text, {narration: true});
-      } finally {
-        casting.settings.narration = previousNarration;
-      }
-      persistCasting().catch(() => {});
-      return items.flatMap(item => item.narration ? splitNarrationSentences(item) : [item])
-        .map(item => ({...item, castingContext: castingKey}));
+      // Pekora dedicated route: fixed AivisSpeech speaker, independent of
+      // the configured VOICEVOX engine and its catalog. The player uses
+      // item.pekoraEndpoint for these items, and automatic=false keeps
+      // failures from rerolling to another voice.
+      const clean = text.split('\n')
+        .filter(line => !/^\s*(?:>|#{1,6}\s|[-*_]{3,}\s*$|\|)/u.test(line))
+        .join('\n')
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/[A-Za-z0-9_\-]{40,}/g, '');
+      const base = {
+        label: 'ナレーション', castingLabel: '@narration', automatic: false,
+        name: 'まお', styleName: 'からかい', styleId: 888753764,
+        narration: true, pekoraEndpoint: 'http://127.0.0.1:10101',
+        text: clean, castingContext: castingKey
+      };
+      return splitNarrationSentences(base);
     }
     const items = casting.parse(text, {narration: narration && casting.settings.narration});
     persistCasting().catch(() => {});

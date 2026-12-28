@@ -1,4 +1,4 @@
-const PLAYER_BUILD = '0.8.1';
+const PLAYER_BUILD = '0.8.2';
 const queue = [];
 const statuses = new Map();
 const batches = new Set();
@@ -144,7 +144,7 @@ async function synthesize(job) {
   const controller = job.controller;
   const config = await chrome.runtime.sendMessage({type: 'BG_AUDIO_OUTPUT'});
   if (!config?.ok) throw new Error(config?.error || 'VOICEVOXの設定を取得できませんでした');
-  const endpoint = config.voicevoxUrl || 'http://127.0.0.1:50021';
+  const endpoint = job.item.pekoraEndpoint || config.voicevoxUrl || 'http://127.0.0.1:50021';
   job.endpoint = endpoint;
   controller.signal.throwIfAborted();
   let query, blob;
@@ -209,7 +209,7 @@ async function drain() {
         if (prepared.error) throw prepared.error;
         // Offscreen documents only expose chrome.runtime; storage lives in the worker.
         let output = await chrome.runtime.sendMessage({type: 'BG_AUDIO_OUTPUT'});
-        while (output?.ok && job.endpoint !== (output.voicevoxUrl || 'http://127.0.0.1:50021')) {
+        while (output?.ok && !job.item.pekoraEndpoint && job.endpoint !== (output.voicevoxUrl || 'http://127.0.0.1:50021')) {
           controller.signal.throwIfAborted();
           controller.abort();
           controller = job.controller = active.controller = new AbortController();
