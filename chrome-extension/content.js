@@ -1,7 +1,7 @@
 (() => {
   if (globalThis.__chatgptVoicevoxReader) return;
   globalThis.__chatgptVoicevoxReader = true;
-  const READER_BUILD = '0.8.6';
+  const READER_BUILD = '0.8.7';
   // Muse (muse.ai) support: normal prose is read by the single narration
   // speaker (Pekora); skit-format dialogue lines use the usual casting.
   const IS_MUSE = /(^|\.)muse\.ai$/.test(location.hostname);
@@ -85,8 +85,21 @@
   }
   // Muse: split narration prose into completed sentences so the
   // count-based tracker can follow streaming text incrementally.
-  // The trailing unterminated fragment is held back until it completes.
-  function splitNarrationSentences(item) {
+  // The trailing unterminated fragment is held back while the text is
+  // still growing; once the same text has been stable for a while
+  // (settled), the final fragment is flushed too — otherwise a last
+  // line without terminal punctuation (e.g. ending in an emoji) is
+  // never read.
+  const proseFirstSeen = new Map();
+  function proseSettled(text) {
+    const now = Date.now();
+    if (!proseFirstSeen.has(text)) {
+      if (proseFirstSeen.size > 50) proseFirstSeen.clear();
+      proseFirstSeen.set(text, now);
+    }
+    return now - proseFirstSeen.get(text) >= 1500;
+  }
+  function splitNarrationSentences(item, includeTail = false) {
     const paragraphs = item.text.split(/\n+/).map(p => p.trim()).filter(Boolean);
     const out = [];
     paragraphs.forEach((paragraph, pi) => {
@@ -96,7 +109,8 @@
         if (!trimmed) return;
         const terminated = /[。！？]$/.test(trimmed);
         const paragraphClosed = pi < paragraphs.length - 1 || si < sentences.length - 1;
-        if (!terminated && !paragraphClosed) return;
+        const isVeryLast = pi === paragraphs.length - 1 && si === sentences.length - 1;
+        if (!terminated && !paragraphClosed && !(includeTail && isVeryLast)) return;
         out.push({...item, text: trimmed});
       });
     });
@@ -155,7 +169,7 @@
         narration: true, pekoraEndpoint: 'http://127.0.0.1:10101',
         text: clean, castingContext: castingKey
       };
-      return splitNarrationSentences(base);
+      return splitNarrationSentences(base, proseSettled(clean));
     }
     const items = casting.parse(text, {narration: narration && casting.settings.narration});
     persistCasting().catch(() => {});
@@ -443,6 +457,10 @@
     }).catch(error => { autoError = error.message; });
   }
   backgroundTimers.push(setInterval(() => { scanAuto().catch(error => { autoError = error.message; }); }, 500));
+  // After generation stops there may be no more mutations to trigger a
+  // scan; periodically re-mark dirty so a settled trailing fragment
+  // (see splitNarrationSentences) still gets flushed.
+  backgroundTimers.push(setInterval(() => { if (autoEnabled) dirty = true; }, 2000));
   let snapshot;
   let revision = 0;
   let lastText = '';

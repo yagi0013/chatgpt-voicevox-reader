@@ -1,4 +1,4 @@
-# ChatGPT/Muse → VOICEVOX 読み上げ（0.8.3）
+# ChatGPT/Muse → VOICEVOX 読み上げ（0.8.7）
 
 ChatGPTとMuseの応答をキャラクターごとにVOICEVOXで読み上げる、非公式のChrome拡張機能です。Muse（muse.ai）では、メッセージ単位で判定します。寸劇形式（登録済み話者名「台詞」）を含むメッセージは台詞だけをChatGPTと同じ配役で読み、地の文（ナレーション）は読みません。通常の文章だけのメッセージは、接続先エンジンのカタログに依存しないぺこら専用ルート（AivisSpeech http://127.0.0.1:10101、「まお」からかい 888753764 固定）で読み上げます。合成に失敗しても他の声への再抽選はしません。この判定はMuse側だけのもので、全体のナレーション設定はONにしません。Museで使う場合は接続先をAivisSpeech Engine（http://127.0.0.1:10101）に設定してください。Ubuntu・Google Chromeで開発・動作確認しています。ChatGPTおよびVOICEVOXの公式製品ではありません。
 

@@ -114,7 +114,7 @@ async function testContent() {
   observerCallback();
   for (const interval of intervals) interval.fn();
   await flush();
-  if (!observerDisconnected || clearedIntervals.length !== 2 || commands.length !== commandCount) throw new Error('invalidated extension must disconnect observer and stop polling without API calls');
+  if (!observerDisconnected || clearedIntervals.length !== 3 || commands.length !== commandCount) throw new Error('invalidated extension must disconnect observer and stop polling without API calls');
   // Already scheduled callbacks and form events must also remain harmless.
   observerCallback();
   events.submit({target: editor});
